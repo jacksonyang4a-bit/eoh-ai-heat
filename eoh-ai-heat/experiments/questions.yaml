@@ -1,0 +1,39 @@
+# Frozen 2026-12-26. Model: Llama-3.2-1B-Instruct-Q4_K_M, llama.cpp b1-525dba5
+# Settings: max_tokens 64, temperature 0, seed 42, cache_prompt false, 3 threads
+suffix: " Answer in two short sentences, plain text."
+questions:
+  - id: 1
+    text: "Why do computer chips get hot?"
+  - id: 2
+    text: "What does a computer's CPU do?"
+  - id: 3
+    text: "What is a heat sink?"
+  - id: 4
+    text: "What is electricity?"
+long_prompt_id: E2
+long_prompt: >
+  A computer chip is made of billions of tiny switches called transistors.
+  Every time a program runs, these transistors turn on and off billions of
+  times per second. Each switch moves a small amount of electric charge, and
+  moving charge through the chip's wires and transistors always turns some
+  electrical energy into heat. The faster the chip runs, the more often its
+  transistors switch, so a faster clock means more heat every second. To run
+  reliably at higher speeds, the chip also needs a slightly higher voltage,
+  and the energy used by each switch grows with the square of that voltage.
+  This is why pushing a chip from a moderate speed to its maximum speed can
+  increase its power use much more than it increases its performance.
+  Transistors also leak a small amount of current even when they are not
+  switching, and this leakage grows as the chip gets hotter. A hot chip can
+  therefore waste more energy than a cool one doing the same work. To keep
+  temperatures safe, engineers attach heat sinks, which are blocks of metal
+  with thin fins that spread heat into the surrounding air. Fans push air
+  across the fins to carry heat away faster. If cooling is not good enough,
+  the chip protects itself by slowing down, a process called thermal
+  throttling. Throttling keeps the chip safe but makes programs run more
+  slowly. Modern AI programs, such as language models, are especially
+  demanding because they perform enormous numbers of calculations for every
+  word they produce. Running these models on small devices like phones or
+  single-board computers forces designers to balance speed, energy use, and
+  temperature. Choosing the right speed and the right cooling can make the
+  same task finish using noticeably less energy. Summarize this text in two
+  sentences, plain text.

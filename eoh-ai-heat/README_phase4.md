@@ -1,14 +1,16 @@
-# Phase 4: Pi software (DUT side)
+# Working notes: Pi software (DUT side)
+
+How to run and test each part. For what each file is for, see the [main guide](../README.md).
 
 Files (all in `~/eoh-ai-heat/`):
 
 | File | What it does | Test |
 |---|---|---|
 | `dut/freq_ctl.py` | Locks the CPU at one frequency step (performance governor + scaling_max_freq) and confirms it with `vcgencmd measure_clock arm` | `sudo python3 -m dut.freq_ctl 1800000` |
-| `dut/sampler.py` | Separate process on core 0. Reads every PMIC rail, temperature and frequency ~50 times/s into memory, timestamped with `time.monotonic_ns()` | `python3 -m dut.sampler --seconds 5` |
+| `dut/sampler.py` | Separate process on core 0. Reads every PMIC rail, temperature and frequency into memory (aims for 50 times/s, reaches about 37), timestamped with `time.monotonic_ns()` | `python3 -m dut.sampler --seconds 5` |
 | `dut/llm_client.py` | Streams one answer from llama-server and timestamps each token (cache_prompt off, temp 0, seed 42) | `python3 -m dut.llm_client` |
 | `dut/run_manager.py` | One full measured run: frequency → optional cool-down → sampler → 3 s idle → prompt → 3 s tail → energy per phase → save | `sudo python3 -m dut.run_manager --q 1 --freq 2400000 --warmup` |
-| `dut/agent.py` | Web API on 192.168.50.2:8000 so the laptop can start runs | `curl http://192.168.50.2:8000/status` from the laptop |
+| `dut/agent.py` | Web server on 192.168.50.2:8000: the exhibit page, plus the API that starts runs | `curl http://192.168.50.2:8000/status` from the laptop |
 | `systemd/*.service` | Start llama-server and the agent automatically at boot | `systemctl status llama-server dut-agent` |
 
 Saved data (in `data/raw/`):
@@ -20,9 +22,10 @@ Energy columns:
 - `E_prefill_core_j` / `E_decode_core_j`: VDD_CORE energy (∫V·I dt) while reading the prompt / writing the answer
 - `E_decode_total_j`: the same for decode, summed over every PMIC rail (a closer match to the whole board)
 - `*_dyn_j`: with idle power subtracted (the extra energy the thinking cost)
-- `J_per_out_token_*`: decode energy ÷ output tokens (the key E1 number)
+- `E_answer_wall_j` / `E_decode_wall_j`: energy of the whole Pi at the power cable, using the calibration below (blank if not calibrated)
+- `J_per_out_token_*`: decode energy ÷ output tokens (`J_per_out_token_wall` is the key E1 number)
 
-A run is `ok=True` only if the answer finished on its own (`finish=stop`), no sampler gap was over 2 sample periods + 20 ms, no throttle flag was set, the measured clock matched the request within 2%, and there were idle samples.
+A run is `ok=True` only if the answer finished on its own (`finish=stop`), no sampler gap was over 120 ms (or 3 sample periods, if that is longer), the chip was not throttled or under-voltage during the run (old flags from before the run don't count), the measured clock matched the request within 2%, and there were idle samples.
 
 ## Exhibit dashboard (added Dec 26)
 
@@ -44,7 +47,9 @@ The Pi serves the page itself (`dut/web/index.html`), so it works with no intern
 
 FNB58 between the power supply and the Pi; close the dashboard tab; then
 `cd ~/eoh-ai-heat && sudo python3 -m dut.calibrate`. 3 speeds × 4 loads (idle, 1 core, 3 cores, AI),
-40 s each; type the FNB58 watts when asked. Fits FNB58_W = a × PMIC_all_rails_W + b and saves
+15 s to settle, then a 60 s window for each step. Note the FNB58's Wh number at both "NOW" prompts and type both in
+when the step ends. (`--mode watts` is the older way: 40 s per step, reading the W number by eye.)
+Steps with throttling or under-voltage are left out of the fit. Fits FNB58_W = a × PMIC_all_rails_W + b and saves
 data/calib/calib_<time>.csv and data/calib/calib.json.
 
 ## Sweeps (dut/sweep.py)
