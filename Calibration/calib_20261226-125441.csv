@@ -1,0 +1,13 @@
+freq_khz,load,fnb58_w,pmic_total_w,pmic_core_w,temp_c,samples,room_c,throttle_live,used
+1500000,idle,2.5,1.9328,0.5221,44.9,982,,0x0,True
+1500000,1 core busy,2.5,2.22,0.8777,45.94,981,,0x0,True
+1500000,3 cores busy,3.7,2.974,1.5937,48.86,973,,0x0,True
+1500000,AI writing answers,5.6,4.4991,2.6703,54.1,859,,0x0,True
+1900000,idle,3.0,2.0866,0.7434,50.15,991,,0x0,True
+1900000,1 core busy,3.7,2.6714,1.3204,51.59,990,,0x0,True
+1900000,3 cores busy,4.6,3.8495,2.4941,56.46,981,,0x0,True
+1900000,AI writing answers,7.8,5.9579,4.1412,64.3,873,,0x0,True
+2400000,idle,3.5,2.4578,1.0579,57.08,1010,,0x0,True
+2400000,1 core busy,4.4,3.3246,1.9549,58.88,1008,,0x0,True
+2400000,3 cores busy,6.5,5.1718,3.7816,65.94,996,,0x0,True
+2400000,AI writing answers,8.7,5.7799,3.986,68.89,751,,0x5,False

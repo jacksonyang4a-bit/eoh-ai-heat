@@ -1,0 +1,17 @@
+[Unit]
+Description=EOH DUT agent (measurement API)
+After=network-online.target llama-server.service
+Wants=network-online.target
+
+[Service]
+# Root because it sets CPU frequencies. Pinned to core 0 with the sampler.
+# Listens only on the Ethernet link to the laptop, not on Wi-Fi.
+User=root
+WorkingDirectory=/home/jiadong/eoh-ai-heat
+Environment=SUDO_UID=1000 SUDO_GID=1000
+ExecStart=/usr/bin/taskset -c 0 /usr/bin/python3 -m uvicorn dut.agent:app --host 192.168.50.2 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,272 @@
+{
+ "id": "E1_20261226-143025",
+ "q": "3",
+ "cooling": "C1",
+ "start_temp": 50.0,
+ "seed": 1,
+ "repeats": 5,
+ "freqs": [
+  1500000,
+  1600000,
+  1700000,
+  1800000,
+  1900000,
+  2000000,
+  2100000,
+  2200000,
+  2300000,
+  2400000
+ ],
+ "runs": [
+  {
+   "i": 0,
+   "freq_khz": 1500000,
+   "done": false
+  },
+  {
+   "i": 1,
+   "freq_khz": 1800000,
+   "done": false
+  },
+  {
+   "i": 2,
+   "freq_khz": 2400000,
+   "done": false
+  },
+  {
+   "i": 3,
+   "freq_khz": 1600000,
+   "done": false
+  },
+  {
+   "i": 4,
+   "freq_khz": 1900000,
+   "done": false
+  },
+  {
+   "i": 5,
+   "freq_khz": 2000000,
+   "done": false
+  },
+  {
+   "i": 6,
+   "freq_khz": 2400000,
+   "done": false
+  },
+  {
+   "i": 7,
+   "freq_khz": 1600000,
+   "done": false
+  },
+  {
+   "i": 8,
+   "freq_khz": 2400000,
+   "done": false
+  },
+  {
+   "i": 9,
+   "freq_khz": 1700000,
+   "done": false
+  },
+  {
+   "i": 10,
+   "freq_khz": 1700000,
+   "done": false
+  },
+  {
+   "i": 11,
+   "freq_khz": 2100000,
+   "done": false
+  },
+  {
+   "i": 12,
+   "freq_khz": 2100000,
+   "done": false
+  },
+  {
+   "i": 13,
+   "freq_khz": 2000000,
+   "done": false
+  },
+  {
+   "i": 14,
+   "freq_khz": 2400000,
+   "done": false
+  },
+  {
+   "i": 15,
+   "freq_khz": 1800000,
+   "done": false
+  },
+  {
+   "i": 16,
+   "freq_khz": 2200000,
+   "done": false
+  },
+  {
+   "i": 17,
+   "freq_khz": 2200000,
+   "done": false
+  },
+  {
+   "i": 18,
+   "freq_khz": 1700000,
+   "done": false
+  },
+  {
+   "i": 19,
+   "freq_khz": 1900000,
+   "done": false
+  },
+  {
+   "i": 20,
+   "freq_khz": 2200000,
+   "done": false
+  },
+  {
+   "i": 21,
+   "freq_khz": 1900000,
+   "done": false
+  },
+  {
+   "i": 22,
+   "freq_khz": 2300000,
+   "done": false
+  },
+  {
+   "i": 23,
+   "freq_khz": 2200000,
+   "done": false
+  },
+  {
+   "i": 24,
+   "freq_khz": 2100000,
+   "done": false
+  },
+  {
+   "i": 25,
+   "freq_khz": 1700000,
+   "done": false
+  },
+  {
+   "i": 26,
+   "freq_khz": 1500000,
+   "done": false
+  },
+  {
+   "i": 27,
+   "freq_khz": 1800000,
+   "done": false
+  },
+  {
+   "i": 28,
+   "freq_khz": 2400000,
+   "done": false
+  },
+  {
+   "i": 29,
+   "freq_khz": 2000000,
+   "done": false
+  },
+  {
+   "i": 30,
+   "freq_khz": 1900000,
+   "done": false
+  },
+  {
+   "i": 31,
+   "freq_khz": 1800000,
+   "done": false
+  },
+  {
+   "i": 32,
+   "freq_khz": 2300000,
+   "done": false
+  },
+  {
+   "i": 33,
+   "freq_khz": 1500000,
+   "done": false
+  },
+  {
+   "i": 34,
+   "freq_khz": 2000000,
+   "done": false
+  },
+  {
+   "i": 35,
+   "freq_khz": 2300000,
+   "done": false
+  },
+  {
+   "i": 36,
+   "freq_khz": 1500000,
+   "done": false
+  },
+  {
+   "i": 37,
+   "freq_khz": 2300000,
+   "done": false
+  },
+  {
+   "i": 38,
+   "freq_khz": 1600000,
+   "done": false
+  },
+  {
+   "i": 39,
+   "freq_khz": 1700000,
+   "done": false
+  },
+  {
+   "i": 40,
+   "freq_khz": 1900000,
+   "done": false
+  },
+  {
+   "i": 41,
+   "freq_khz": 2300000,
+   "done": false
+  },
+  {
+   "i": 42,
+   "freq_khz": 2100000,
+   "done": false
+  },
+  {
+   "i": 43,
+   "freq_khz": 2000000,
+   "done": false
+  },
+  {
+   "i": 44,
+   "freq_khz": 2100000,
+   "done": false
+  },
+  {
+   "i": 45,
+   "freq_khz": 1600000,
+   "done": false
+  },
+  {
+   "i": 46,
+   "freq_khz": 1800000,
+   "done": false
+  },
+  {
+   "i": 47,
+   "freq_khz": 1500000,
+   "done": false
+  },
+  {
+   "i": 48,
+   "freq_khz": 2200000,
+   "done": false
+  },
+  {
+   "i": 49,
+   "freq_khz": 1600000,
+   "done": false
+  }
+ ]
+}
