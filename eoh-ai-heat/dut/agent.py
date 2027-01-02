@@ -5,10 +5,12 @@ Open the dashboard on the laptop:  http://192.168.50.2:8000/
 
 Endpoints
   GET  /              the dashboard page (dut/web/index.html)
+  GET  /technical     the technical data page for professors and referees (dut/web/technical.html)
   GET  /live          what is happening right now: phase, answer so far, live sensors, last result
   GET  /questions     question list for the buttons
   GET  /freqs         available CPU frequency steps (kHz)
   GET  /runs          saved runs (for the comparison chart)
+  GET  /trace/{run_id} sensor readings and token times of one saved run
   GET  /status        temperature, frequency, throttle flags, busy?
   POST /run           {"prompt_id":"1","freq_khz":2400000,"cooling":"C1",...} -> run summary
   POST /idle          {"freq_khz":1500000} -> lock a frequency and do nothing
@@ -17,15 +19,16 @@ Endpoints
 Manual start for testing:
   cd ~/eoh-ai-heat && sudo python3 -m uvicorn dut.agent:app --host 192.168.50.2 --port 8000
 """
+import re
 import threading
 import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
-from . import freq_ctl, run_manager
+from . import freq_ctl, run_manager, traces
 from .sampler import new_live, read_freq_khz, read_now, read_temp, _vcgencmd
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -89,6 +92,16 @@ def index():
     return (WEB / "index.html").read_text(encoding="utf-8")
 
 
+@app.get("/technical", response_class=HTMLResponse)
+def technical():
+    return (WEB / "technical.html").read_text(encoding="utf-8")
+
+
+@app.get("/technical_data.js")
+def technical_data():
+    return FileResponse(WEB / "technical_data.js", media_type="text/javascript")
+
+
 @app.get("/live")
 def live():
     with _state_lock:
@@ -136,6 +149,16 @@ def runs(limit: int = 1000):
             continue
         out.append({k: r.get(k) for k in RESULT_KEYS if k in r})
     return out
+
+
+@app.get("/trace/{run_id}")
+def trace(run_id: str):
+    if not re.fullmatch(r"\d{8}-\d{6}", run_id):
+        raise HTTPException(404, "no such run")
+    files = [run_manager.DATA / f"{kind}_{run_id}.csv" for kind in ("samples", "tokens")]
+    if not all(f.exists() for f in files):
+        raise HTTPException(404, "no such run")
+    return traces.compact(*files)
 
 
 @app.get("/status")

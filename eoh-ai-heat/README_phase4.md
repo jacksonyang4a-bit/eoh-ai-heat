@@ -10,7 +10,7 @@ Files (all in `~/eoh-ai-heat/`):
 | `dut/sampler.py` | Separate process on core 0. Reads every PMIC rail, temperature and frequency into memory (aims for 50 times/s, reaches about 37), timestamped with `time.monotonic_ns()` | `python3 -m dut.sampler --seconds 5` |
 | `dut/llm_client.py` | Streams one answer from llama-server and timestamps each token (cache_prompt off, temp 0, seed 42) | `python3 -m dut.llm_client` |
 | `dut/run_manager.py` | One full measured run: frequency → optional cool-down → sampler → 3 s idle → prompt → 3 s tail → energy per phase → save | `sudo python3 -m dut.run_manager --q 1 --freq 2400000 --warmup` |
-| `dut/agent.py` | Web server on 192.168.50.2:8000: the exhibit page, plus the API that starts runs | `curl http://192.168.50.2:8000/status` from the laptop |
+| `dut/agent.py` | Web server on 192.168.50.2:8000: the visitor page, the technical page, plus the API that starts runs | `curl http://192.168.50.2:8000/status` from the laptop |
 | `systemd/*.service` | Start llama-server and the agent automatically at boot | `systemctl status llama-server dut-agent` |
 
 Saved data (in `data/raw/`):
@@ -43,9 +43,21 @@ The Pi serves the page itself (`dut/web/index.html`), so it works with no intern
 - Edit `dut/web/index.html` and just reload the browser; no restart needed.
   Python changes need `sudo systemctl restart dut-agent`.
 
+## Technical page (for professors and referees)
+
+Open **http://192.168.50.2:8000/technical**, or use the "Technical data" link at the bottom of the visitor page.
+
+- Saved results come from `dut/web/technical_data.js`, so the page also works by opening `technical.html` directly on a computer.
+- With the Pi connected it adds live sensors and the recordings of visitors' answers (`GET /trace/{run_id}`).
+- "Show each new answer" switches to the newest answer. Picking a run by hand turns it off.
+- After new experiment data, run this on the laptop from the EOH folder, then copy `dut/` to the Pi:
+  `python eoh-ai-heat/tools/make_technical_data.py`. It reads E1 and E2; a new experiment has to be added to
+  `EXPS` in that file and to `EXP` in `technical.html`.
+- Close this page as well as the visitor page before a calibration or memory test, because it also reads the sensors.
+
 ## Phase 5: calibration (dut/calibrate.py)
 
-FNB58 between the power supply and the Pi; close the dashboard tab; then
+FNB58 between the power supply and the Pi; close the dashboard and technical tabs; then
 `cd ~/eoh-ai-heat && sudo python3 -m dut.calibrate`. 3 speeds × 4 loads (idle, 1 core, 3 cores, AI),
 15 s to settle, then a 60 s window for each step. Note the FNB58's Wh number at both "NOW" prompts and type both in
 when the step ends. (`--mode watts` is the older way: 40 s per step, reading the W number by eye.)
@@ -58,6 +70,37 @@ data/calib/calib_<time>.csv and data/calib/calib.json.
 - E2 (reading vs writing, long question, answers up to 128 tokens): `nohup python3 -m dut.sweep --exp E2 > sweep_E2.log 2>&1 &`
 - Add `--resume` to continue an interrupted sweep, `--summary` to print the newest table again.
 - A second sweep refuses to start while one is running. If the dashboard is busy, the sweep waits.
+
+## E3: heating and cooling (dut/thermal.py)
+
+One session per cooling setup (C1 heatsink, C2 heatsink + separate fan, C0 bare chip), about 4 hours each.
+Close the dashboard tab and note the room temperature, then:
+`cd ~/eoh-ai-heat && nohup python3 -m dut.thermal --cooling C1 --room 22.5 > E3_C1.log 2>&1 &`
+
+- Watch: `tail -f ~/eoh-ai-heat/E3_C1.log`. Add `--resume` to continue, `--summary` to print the table of all setups.
+- Quick trial (about 15 min): add `--repeats 1 --heat 1 --cool 1`.
+- Saves everything in data/thermal/. Runs with a problem are repeated once at the end.
+
+## Fan and camera mount (Fan mount (3D print)/)
+
+Print one of each piece in PA12 nylon (SLS or MJF), at the original size in millimeters. Not PLA, standard resin or layer-printed (FDM) nylon.
+
+| Parts to buy | For | Number |
+|---|---|---|
+| M3 × 16 mm screws, with washers up to 7 mm wide | fan | 4 |
+| M3 × 12 mm screws | camera post | 2 |
+| M3 × 8 mm screws | camera cradle | 2 |
+| M3 nuts | all the screws above | 8 |
+| M2.5 nuts | tops of the four posts | 4 |
+| Cable ties up to 2.5 mm wide | camera and wires | a few |
+
+1. Make all four posts 20 mm tall, with at least 5 mm of thread sticking up.
+2. Put the plate on with "USB" at the USB end, then add the M2.5 nuts finger-tight.
+3. Fit the fan over the fins with its back facing down, because the air comes out of the back. Spin the blades by hand to check that nothing rubs.
+4. Bolt the camera post to the plate, then the cradle to the post.
+5. Lower the camera in with its lens pointing down. Put one cable tie over the end of its board with the two holes, and tie its wires to the post.
+
+The top of the fan is open. Keep fingers and wires away, and cover it before visitors can reach it.
 
 ## Memory speed test (dut/memtest.py + memtest.c)
 

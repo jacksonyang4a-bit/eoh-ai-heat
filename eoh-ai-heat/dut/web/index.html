@@ -152,6 +152,7 @@
   footer p b { color: var(--text); font-weight: 600; }
   .conn { text-align: right; white-space: nowrap; }
   .conn button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0.25rem 0.7rem; cursor: pointer; color: var(--muted); margin-left: 0.6rem; }
+  .conn a { color: var(--text); margin-left: 0.9rem; }
   .conn .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 0.4rem; background: var(--muted); }
   .conn.ok .dot { background: #6fdc8c; }
   .conn.demo .dot { background: var(--amber); }
@@ -253,7 +254,7 @@
   <p><b>Speed costs voltage.</b> Power grows with voltage² × speed, and faster speeds need more voltage.</p>
   <p><b>The AI waits on memory.</b> Each word-piece means reading all 771 MB of the model, so a faster chip isn't proportionally faster.</p>
   <p><b>Word-piece (token).</b> AIs write in small chunks. One word-piece is about ¾ of an English word.</p>
-  <div class="conn" id="conn"><span class="dot"></span><span id="conn-text">Connecting…</span><button id="open-settings" aria-haspopup="dialog">Settings</button></div>
+  <div class="conn" id="conn"><span class="dot"></span><span id="conn-text">Connecting…</span><a id="open-technical" href="/technical">Technical data</a><button id="open-settings" aria-haspopup="dialog">Settings</button></div>
 </footer>
 
 <dialog id="settings" aria-labelledby="h-settings">
@@ -309,6 +310,8 @@ const CSS = getComputedStyle(document.documentElement);
 const C = (name) => CSS.getPropertyValue(name).trim();
 const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const smallFont = () => Math.round(remPx() * 0.78) + "px " + C("--body");
+
+if (location.protocol === "file:") $("open-technical").href = "technical.html";
 
 /* ======================= settings ======================= */
 const DEFAULTS = { cooling: "C1", fair: false, n: 128, idle: 2, tail: 1.5 };

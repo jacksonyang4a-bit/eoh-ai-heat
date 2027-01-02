@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical data: How hot is an AI's thought?</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #ffffff; --band: #f6f5f8; --line: #dedbe4; --grid: #ebe9ef;
+    --ink: #1b1523; --muted: #625a6e; --link: #5b3cc4;
+    --whole: #6a4ce2;      /* whole Pi */
+    --core: #00a383;       /* processor */
+    --dot: #257de0;        /* any single measured series */
+    --read-band: #eef0f3; --write-band: #f4f1fc;
+    --display: "Bahnschrift", "DIN Alternate", "D-DIN", "Segoe UI", system-ui, sans-serif;
+    --body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 var(--body); }
+  a { color: var(--link); }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  .layout { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; padding: 2rem 1rem 1.5rem 1.5rem; border-right: 1px solid var(--line); font-size: 0.92rem; display: flex; flex-direction: column; }
+  nav a { display: block; padding: 0.35rem 0; color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--ink); text-decoration: underline; }
+  nav .back { color: var(--link); margin-bottom: 1.1rem; }
+  nav .conn { margin-top: auto; padding-top: 1rem; color: var(--muted); font-size: 0.85rem; }
+  .conn i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #a9a3b3; margin-right: 0.45rem; }
+  .conn.ok i { background: #0a8f1f; }
+  main { padding: 2rem 2.5rem 4rem; min-width: 0; }
+  h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; }
+  h1 { font-size: 2.3rem; margin: 0 0 0.6rem; }
+  h2 { font-size: 1.55rem; margin: 0 0 0.6rem; }
+  h3 { font-size: 1.08rem; margin: 1.6rem 0 0.4rem; }
+  section { padding-top: 2.6rem; }
+  p { margin: 0 0 0.9rem; max-width: 74ch; }
+  .note { color: var(--muted); font-size: 0.9rem; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; margin: 0.4rem 0 0.9rem; }
+  th, td { padding: 0.38rem 0.9rem 0.38rem 0; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child, .l { text-align: left; }
+  thead th { color: var(--muted); font-weight: 600; vertical-align: bottom; }
+  .wrap td { white-space: normal; vertical-align: top; text-align: left; } .wrap th { text-align: left; }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.7rem 1.4rem; align-items: center; margin: 0.8rem 0; }
+  label { display: inline-flex; gap: 0.5rem; align-items: center; max-width: 100%; }
+  select, button { font: inherit; color: inherit; background: var(--page); border: 1px solid #a9a3b3; border-radius: 6px; padding: 0.35rem 0.7rem; min-width: 0; max-width: 100%; }
+  button { cursor: pointer; } button:hover { background: var(--band); }
+  input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: var(--link); }
+  .chart { position: relative; margin: 0.4rem 0 0.3rem; max-width: 900px; }
+  .chart svg { display: block; width: 100%; overflow: visible; font: 12.5px var(--body); fill: var(--muted); }
+  .chart .lab { fill: var(--ink); font-weight: 600; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 0.83rem; line-height: 1.4; padding: 0.4rem 0.6rem; border-radius: 5px; white-space: nowrap; display: none; z-index: 2; font-variant-numeric: tabular-nums; }
+  .key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; font-size: 0.88rem; color: var(--muted); margin: 0.2rem 0 0.8rem; }
+  .key i { display: inline-block; width: 18px; border-top: 3px solid; vertical-align: 4px; margin-right: 0.4rem; }
+  .key i.dash { border-top-style: dashed; } .key i.o { width: 9px; height: 9px; border: 0; border-radius: 50%; vertical-align: 0; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 1rem 2.4rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.2rem, 1fr)); gap: 0.8rem 1.4rem; margin: 0.8rem 0; max-width: 900px; }
+  .facts dt { color: var(--muted); font-size: 0.84rem; } .facts dd { margin: 0; font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+  .facts > div { border-top: 1px solid var(--line); padding-top: 0.35rem; }
+  .eq { font: italic 1.12rem/1.6 Cambria, "Times New Roman", serif; margin: 0.5rem 0 0.9rem; }
+  .eq span { font-style: normal; }
+  .answer { background: var(--band); padding: 0.7rem 0.9rem; border-radius: 6px; max-width: 900px; }
+  .warn { font-weight: 600; }
+  summary { cursor: pointer; color: var(--link); margin: 0.4rem 0; }
+  #error { display: none; background: var(--band); padding: 1rem; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 1rem 1.25rem; flex-flow: row wrap; gap: 0 1.1rem; }
+    nav .back { width: 100%; margin: 0; } nav .conn { width: 100%; margin: 0; padding-top: 0.4rem; }
+    main { padding: 1.4rem 1.25rem 3rem; } h1 { font-size: 1.8rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  @media print { nav, .controls, #live { display: none; } .layout { display: block; } section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Contents">
+  <a class="back" id="back" href="/">Back to the exhibit</a>
+  <a href="#effects">Main results</a>
+  <a href="#live">Live sensors</a>
+  <a href="#explore">Results by clock speed</a>
+  <a href="#model">Memory model</a>
+  <a href="#runs">Single-run recordings</a>
+  <a href="#calibration">Calibration</a>
+  <a href="#quality">Data quality</a>
+  <a href="#method">Method and limits</a>
+  <div class="conn" id="conn"><i></i><span id="conn-text">Looking for the Pi…</span></div>
+</nav>
+
+<main>
+  <h1>Technical data</h1>
+  <p>Energy, time and heat measurements of Llama 3.2 1B (Q4_K_M) running offline on a Raspberry Pi 5. Two experiments each measured ten clock speeds, 1.5 to 2.4 GHz, five times in shuffled order. Every statistic here is calculated in your browser from the saved runs.</p>
+  <p id="error">The measurement file <b>technical_data.js</b> is missing. Keep it in the same folder as this page.</p>
+
+  <section id="effects">
+    <h2>Main results</h2>
+    <div class="scroll"><table id="t-effects"></table></div>
+    <p class="note">Each figure is the mean of five runs. The 95% interval is a t interval on the log ratio of the two groups. It covers run-to-run variation only, not calibration error or differences between boards.</p>
+  </section>
+
+  <section id="live">
+    <h2>Live sensors</h2>
+    <p id="live-off">Not connected to the Pi, so there are no live readings. Everything else on this page is saved data and works without it.</p>
+    <div id="live-on" hidden>
+      <dl class="facts" id="live-facts"></dl>
+      <div class="chart" id="c-live"></div>
+      <div class="key"><span><i style="color:var(--whole)"></i>Whole Pi (calibrated)</span><span><i style="color:var(--core)"></i>Processor core rail</span></div>
+    </div>
+  </section>
+
+  <section id="explore">
+    <h2>Results by clock speed</h2>
+    <div class="controls">
+      <label>Experiment <select id="x-exp"></select></label>
+      <label>Quantity <select id="x-q"></select></label>
+      <label><input type="checkbox" id="x-zero"> Start axis at zero</label>
+    </div>
+    <div class="chart" id="c-explore"></div>
+    <div class="key"><span><i class="o" style="background:var(--dot);opacity:.45"></i>One run</span><span><i style="color:var(--dot)"></i>Mean ± 1 standard deviation</span></div>
+    <p class="note" id="x-note"></p>
+    <details open><summary>Table</summary><div class="scroll"><table id="t-explore"></table></div></details>
+  </section>
+
+  <section id="model">
+    <h2>Memory model</h2>
+    <p>Writing one token needs nearly all of the model's weights from main memory. If a calculation part scales with the clock <i>f</i>, and loading <i>D</i> gigabytes takes place at the separately measured memory speed <i>B(f)</i>, then:</p>
+    <p class="eq">t<sub>write</sub>(f) = N / f + D / B(f)</p>
+    <p>The comparison model replaces the second term with a constant time, <i>T</i>. Both have two free parameters, fitted by least squares to the ten mean times.</p>
+    <div class="controls"><label>Experiment <select id="m-exp"></select></label></div>
+    <div class="chart" id="c-model"></div>
+    <div class="key"><span><i class="o" style="background:var(--dot)"></i>Measured mean</span><span><i style="color:var(--ink)"></i>Measured memory speed</span><span><i class="dash" style="color:#8d8698"></i>Constant memory time</span></div>
+    <div class="scroll"><table id="t-model"></table></div>
+    <p id="m-text"></p>
+    <h3>Memory test, with no language model running</h3>
+    <div class="scroll"><table id="t-mem"></table></div>
+    <p class="note">Means of five repeats. Reading speed is the total for three threads on cores 1 to 3, the cores the model uses. The arithmetic test confirms the real clock. The cause of the drop in memory speed at 2.0 GHz is not known.</p>
+  </section>
+
+  <section id="runs">
+    <h2>Single-run recordings</h2>
+    <p>The unsmoothed sensor readings of any run. Marks along the bottom show when each piece of the answer arrived.</p>
+    <div class="controls">
+      <label>Run <select id="r-pick"></select></label>
+      <span><button id="r-prev">Previous</button> <button id="r-next">Next</button></span>
+      <label id="r-follow-l" hidden><input type="checkbox" id="r-follow" checked> Show each new answer</label>
+    </div>
+    <div class="chart" id="c-run"></div>
+    <div class="key"><span><i style="color:var(--whole)"></i>Whole Pi (calibrated)</span><span><i style="color:var(--core)"></i>Processor core rail</span></div>
+    <div class="chart" id="c-temp"></div>
+    <dl class="facts" id="r-facts"></dl>
+    <p class="answer" id="r-text"></p>
+    <p><button id="r-csv">Download this recording (CSV)</button></p>
+  </section>
+
+  <section id="calibration">
+    <h2>Calibration</h2>
+    <p>The Pi's power chip reports its internal supply rails, not everything the board draws. An FNIRSI FNB58 USB meter on the power cable gave the correction, from its energy counter over 60-second windows.</p>
+    <p class="eq" id="cal-eq"></p>
+    <div class="two">
+      <div><div class="chart" id="c-cal"></div></div>
+      <div class="scroll"><table id="t-cal"></table></div>
+    </div>
+    <p id="cal-text"></p>
+  </section>
+
+  <section id="quality">
+    <h2>Data quality</h2>
+    <div class="scroll"><table id="t-quality"></table></div>
+    <h3>Drift during each experiment</h3>
+    <p>Each dot is one run's whole-Pi energy per written token, compared with the mean for its clock speed. A trend would mean conditions changed as the experiment went on.</p>
+    <div class="two"><div><div class="chart" id="c-drift1"></div><p class="note" id="d1"></p></div><div><div class="chart" id="c-drift2"></div><p class="note" id="d2"></p></div></div>
+    <details><summary>All 100 runs</summary><div class="scroll"><table id="t-all"></table></div></details>
+    <p><button id="all-csv">Download all 100 runs (CSV)</button></p>
+  </section>
+
+  <section id="method">
+    <h2>Method and limits</h2>
+    <div class="scroll"><table class="wrap"><tbody>
+      <tr><td>Computer</td><td>Raspberry Pi 5, heatsink fitted, fan unplugged</td></tr>
+      <tr><td>Model</td><td>Llama 3.2 1B Instruct, Q4_K_M, 771 MB, run by llama.cpp</td></tr>
+      <tr><td>Core use</td><td>Model on cores 1 to 3 with three threads. Measurement on core 0.</td></tr>
+      <tr><td>Repeatability</td><td>Temperature 0, fixed seed 42, prompt cache off, so every run does the same work</td></tr>
+      <tr><td>Before each run</td><td>Cool at 1.5 GHz to 52 °C or below, set the clock, then record 3 s of rest</td></tr>
+      <tr><td>Reading time</td><td>From sending the question to the first piece of the answer</td></tr>
+      <tr><td>Writing time</td><td>From the first piece of the answer to the last</td></tr>
+      <tr><td>Energy</td><td>Trapezoid integral of voltage × current over each phase. Resting power is included.</td></tr>
+      <tr><td>Processor</td><td>The VDD_CORE rail alone, as the Pi reports it, without calibration</td></tr>
+      <tr><td>Accepted runs</td><td>Answer ended naturally, clock within 2% of the request, no gap between readings over 120 ms, no throttling or under-voltage during the run</td></tr>
+    </tbody></table></div>
+    <h3>Limits</h3>
+    <ul>
+      <li>One board, one model and one question per experiment. The 2.0 GHz effect may not appear on other boards or firmware.</li>
+      <li>Whole-Pi energy depends on the calibration. Comparisons between speeds are more reliable than absolute values.</li>
+      <li>Room temperature was not recorded. Shuffling the order reduces its effect but does not remove it.</li>
+      <li>The writing window starts at the first token but is divided by all tokens, so per-token writing values are 1 to 2% low at every speed.</li>
+      <li>Reading time includes a small fixed overhead for handling the request.</li>
+      <li>Sensor readings arrive about 37 times a second, so changes faster than that are not resolved.</li>
+    </ul>
+  </section>
+</main>
+</div>
+
+<script src="technical_data.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const LOCAL = location.protocol === "file:";
+if (LOCAL) $("back").href = "index.html";
+if (!window.TECH) { $("error").style.display = "block"; throw new Error("technical_data.js missing"); }
+const D = window.TECH, SPEEDS = [...new Set(D.runs.map((r) => r.ghz))].sort((a, b) => a - b);
+const EXP = { E1: "Experiment 1: short question", E2: "Experiment 2: long question" };
+let CAL = D.calib;                                  // replaced by the Pi's own file when connected
+const wall = (w) => CAL.a * w + CAL.b;
+const V = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- statistics ---------- */
+const sum = (a) => a.reduce((x, y) => x + y, 0), mean = (a) => sum(a) / a.length;
+const sd = (a) => { const m = mean(a); return a.length > 1 ? Math.sqrt(sum(a.map((x) => (x - m) ** 2)) / (a.length - 1)) : 0; };
+function tcrit(df) {                                // two-sided 95%, Cornish-Fisher expansion
+  const z = 1.959964, p = (k) => z ** k;
+  return z + (p(3) + z) / (4 * df) + (5 * p(5) + 16 * p(3) + 3 * z) / (96 * df ** 2)
+       + (3 * p(7) + 19 * p(5) + 17 * p(3) - 15 * z) / (384 * df ** 3);
+}
+function ratio(from, to) {                          // mean ratio with a 95% interval, on logs
+  const a = from.map(Math.log), b = to.map(Math.log), df = a.length + b.length - 2;
+  const sp = Math.sqrt(((a.length - 1) * sd(a) ** 2 + (b.length - 1) * sd(b) ** 2) / df);
+  const d = mean(b) - mean(a), h = tcrit(df) * sp * Math.sqrt(1 / a.length + 1 / b.length);
+  return [mean(to) / mean(from) - 1, Math.exp(d - h) - 1, Math.exp(d + h) - 1];
+}
+function line(x, y) {                               // y = a x + b, with standard errors
+  const n = x.length, mx = mean(x), my = mean(y), sxx = sum(x.map((v) => (v - mx) ** 2));
+  const a = sum(x.map((v, i) => (v - mx) * (y[i] - my))) / sxx, b = my - a * mx;
+  const sse = sum(x.map((v, i) => (y[i] - a * v - b) ** 2)), s = Math.sqrt(sse / (n - 2));
+  return { a, b, s, sa: s / Math.sqrt(sxx), sb: s * Math.sqrt(1 / n + mx * mx / sxx), r2: 1 - sse / sum(y.map((v) => (v - my) ** 2)) };
+}
+function fit2(u, v, y) {                            // y = p u + q v, no constant
+  const S = (a, b) => sum(a.map((x, i) => x * b[i])), det = S(u, u) * S(v, v) - S(u, v) ** 2;
+  const p = (S(u, y) * S(v, v) - S(v, y) * S(u, v)) / det, q = (S(v, y) * S(u, u) - S(u, y) * S(u, v)) / det;
+  const pred = u.map((x, i) => p * x + q * v[i]), my = mean(y);
+  return { p, q, pred, r2: 1 - sum(y.map((t, i) => (t - pred[i]) ** 2)) / sum(y.map((t) => (t - my) ** 2)),
+           worst: Math.max(...y.map((t, i) => Math.abs(pred[i] / t - 1))) };
+}
+const signed = (x, d = 1) => (x < 0 ? "−" : "+") + Math.abs(x * 100).toFixed(d) + "%";
+const minus = (x, d) => (x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+
+/* ---------- tables, downloads ---------- */
+function table(el, head, rows) {
+  el.innerHTML = `<thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") + "</tbody>";
+}
+function download(name, rows) {
+  const q = (v) => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(q).join(",")).join("\n") + "\n"], { type: "text/csv" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- charts ---------- */
+function ticks(lo, hi, n) {
+  const raw = (hi - lo) / n, m = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].map((k) => k * m).find((k) => k >= raw);
+  const out = []; for (let v = Math.ceil(lo / s - 1e-9) * s; v <= hi + s * 1e-9; v += s) out.push(+v.toFixed(10));
+  return out;
+}
+const charts = new Map();
+/* o: {h, x:[lo,hi], y:[lo,hi], xl, yl, xt, xf, yf, draw(X,Y,w)->svg, pts:[{x,y,html}], byX} */
+function chart(id, o) { charts.set(id, o); render(id); }
+function render(id) {
+  const el = $(id), o = charts.get(id), w = el.clientWidth; if (!w || !o) return;
+  const L = 54, R = o.right ?? 14, T = 26, B = 42, h = o.h || 320;
+  const X = (v) => L + (v - o.x[0]) / (o.x[1] - o.x[0]) * (w - L - R), Y = (v) => T + (1 - (v - o.y[0]) / (o.y[1] - o.y[0])) * (h - T - B);
+  const xt = o.xt || ticks(o.x[0], o.x[1], Math.max(3, Math.min(10, w / 90))), yt = ticks(o.y[0], o.y[1], Math.max(3, h / 60));
+  const dec = (t) => { const s = t.length > 1 ? t[1] - t[0] : 1; for (let d = 0; d < 5; d++) if (Math.abs(s * 10 ** d - Math.round(s * 10 ** d)) < 1e-6) return d; return 5; };
+  const dx = o.xt ? 1 : dec(xt), dy = dec(yt);
+  let s = `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${esc(o.yl)} against ${esc(o.xl)}">`;
+  if (o.under) s += o.under(X, Y, T, h - B);
+  yt.forEach((v) => { s += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${V("--grid")}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${minus(v, dy)}</text>`; });
+  const skip = o.xt && w < 460 ? 3 : 1;
+  xt.forEach((v, i) => { if (i % skip === 0) s += `<text x="${X(v)}" y="${h - B + 19}" text-anchor="middle">${minus(v, dx)}</text>`; });
+  s += `<text x="0" y="12">${esc(o.yl)}</text><text x="${(L + w - R) / 2}" y="${h - 4}" text-anchor="middle">${esc(o.xl)}</text>`;
+  s += o.draw(X, Y, w, h - B) + `<g class="hov"></g></svg><div class="tip"></div>`;
+  el.innerHTML = s;
+  const svg = el.firstChild, tip = el.lastChild, hov = svg.querySelector(".hov");
+  const off = () => { tip.style.display = "none"; hov.innerHTML = ""; };
+  svg.onpointerleave = off;
+  svg.onpointermove = (e) => {
+    const b = svg.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+    let best = null, bd = o.byX ? 1e9 : 30;
+    for (const p of o.pts) { const d = o.byX ? Math.abs(X(p.x) - px) : Math.hypot(X(p.x) + (p.dx || 0) - px, Y(p.y) - py); if (d < bd) { bd = d; best = p; } }
+    if (!best || (o.byX && (px < L - 5 || px > w - R + 5))) return off();
+    const bx = X(best.x) + (best.dx || 0), by = Y(best.y);
+    hov.innerHTML = o.byX ? `<line x1="${bx}" x2="${bx}" y1="${T}" y2="${h - B}" stroke="${V("--ink")}" stroke-width="1"/>`
+                          : `<circle cx="${bx}" cy="${by}" r="8" fill="none" stroke="${V("--ink")}" stroke-width="1.5"/>`;
+    tip.innerHTML = typeof best.html === "function" ? best.html() : best.html; tip.style.display = "block";
+    const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(w - tw, bx + (bx + tw + 14 > w ? -tw - 12 : 12))) + "px";
+    tip.style.top = Math.max(0, (o.byX ? py : by) - tip.offsetHeight - 8) + "px";
+  };
+}
+const path = (pts, X, Y, color, extra = "") => `<path d="${pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" ${extra}/>`;
+const dot = (x, y, c, r = 4.5, o = 1) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}" fill-opacity="${o}"/>`;
+const span = (v, pad = 0.12) => { const lo = Math.min(...v), hi = Math.max(...v), p = (hi - lo || 1) * pad; return [lo - p, hi + p]; };
+let rw; addEventListener("resize", () => { clearTimeout(rw); rw = setTimeout(() => charts.forEach((_, id) => render(id)), 120); });
+
+/* ---------- quantities ---------- */
+const wPer = (k) => (r) => r[k] / r.n_write, rPer = (k) => (r) => r[k] / r.n_read;
+const Q = {
+  jw: ["Writing: energy per token, whole Pi", "J per token", 3, wPer("write_wall_j")],
+  jc: ["Writing: energy per token, processor", "J per token", 3, wPer("write_core_j")],
+  tw: ["Writing: time per token", "ms per token", 1, wPer("write_ms")],
+  pw: ["Writing: average power, whole Pi", "W", 2, (r) => r.write_wall_j / r.write_ms * 1000],
+  pc: ["Writing: average power, processor", "W", 2, (r) => r.write_core_j / r.write_ms * 1000],
+  v: ["Writing: core voltage", "V", 3, (r) => r.write_v],
+  edp: ["Writing: energy × delay per token, whole Pi", "J·ms", 1, (r) => r.write_wall_j * r.write_ms / r.n_write ** 2,
+        "Energy × delay weighs energy and speed equally. The lowest point is the best balance of the two."],
+  rjw: ["Reading: energy per token, whole Pi", "J per token", 4, rPer("read_wall_j")],
+  rjc: ["Reading: energy per token, processor", "J per token", 4, rPer("read_core_j")],
+  rt: ["Reading: time per token", "ms per token", 2, rPer("read_ms")],
+  ans: ["Whole answer: energy, whole Pi", "J", 1, (r) => r.read_wall_j + r.write_wall_j],
+  peak: ["Peak chip temperature", "°C", 1, (r) => r.peak_c],
+};
+const get = (exp, ghz, q) => D.runs.filter((r) => r.exp === exp && r.ok && Math.abs(r.ghz - ghz) < 1e-6).map(Q[q][3]);
+const memAt = (k, ghz) => D.memory.filter((m) => Math.abs(m.ghz - ghz) < 1e-6).map((m) => m[k]);
+
+/* ---------- main results ---------- */
+(function () {
+  const e = (name, exp, q, a, b, d) => { const A = get(exp, a, q), B = get(exp, b, q); return row(name, exp, a, b, A, B, d, Q[q][1]); };
+  const row = (name, exp, a, b, A, B, d, unit) => { const [r, lo, hi] = ratio(A, B), p = signed(lo) === signed(hi) ? 2 : 1;
+    return [name, exp, `${a.toFixed(1)} → ${b.toFixed(1)}`, `${mean(A).toFixed(d)} → ${mean(B).toFixed(d)} ${unit}`, `<b>${signed(r)}</b>`, `${signed(lo, p)} to ${signed(hi, p)}`]; };
+  table($("t-effects"), ["Quantity", "Data", "Clock (GHz)", "Mean", "Change", "95% interval"], [
+    e("Writing energy, whole Pi", "E1", "jw", 1.5, 2.4, 3), e("Writing energy, processor", "E1", "jc", 1.5, 2.4, 3),
+    e("Writing time", "E1", "tw", 1.5, 2.4, 1), e("Writing time", "E2", "tw", 1.5, 2.4, 1),
+    e("Reading time", "E2", "rt", 1.5, 2.4, 2), e("Reading energy, whole Pi", "E2", "rjw", 1.5, 2.4, 3),
+    e("Writing time at the 2.0 GHz step", "E1", "tw", 1.9, 2.0, 1), e("Writing time at the 2.0 GHz step", "E2", "tw", 1.9, 2.0, 1),
+    row("Memory reading speed at the same step", "Memory test", 1.9, 2.0, memAt("read_gbs", 1.9), memAt("read_gbs", 2.0), 2, "GB/s"),
+  ]);
+})();
+
+/* ---------- explorer ---------- */
+const opts = (o) => Object.entries(o).map(([k, v]) => `<option value="${k}">${esc(Array.isArray(v) ? v[0] : v)}</option>`).join("");
+$("x-exp").innerHTML = $("m-exp").innerHTML = opts(EXP); $("x-q").innerHTML = opts(Q);
+function explore() {
+  const exp = $("x-exp").value, q = $("x-q").value, [name, unit, d, f, note] = Q[q];
+  const rs = D.runs.filter((r) => r.exp === exp && r.ok), st = SPEEDS.map((g) => { const v = get(exp, g, q); return { g, v, m: mean(v), s: sd(v) }; });
+  const all = rs.map(f), y = $("x-zero").checked ? [0, Math.max(...all) * 1.08] : span(all), seen = {};
+  const pts = rs.map((r) => { const k = seen[r.ghz] = (seen[r.ghz] || 0) + 1; return { x: r.ghz, y: f(r), dx: (k - 3) * 3.5 + (k >= 3 ? 7 : -7), html: `${r.ghz.toFixed(1)} GHz, run ${r.id}<br>${f(r).toFixed(d)} ${unit}` }; });
+  const c = V("--dot");
+  chart("c-explore", { h: 360, x: [1.45, 2.45], y, xt: SPEEDS, xl: "Clock speed (GHz)", yl: `${name} (${unit})`,
+    pts: pts.concat(st.map((s) => ({ x: s.g, y: s.m, html: `${s.g.toFixed(1)} GHz, mean of ${s.v.length}<br>${s.m.toFixed(d)} ± ${s.s.toFixed(d)} ${unit}` }))),
+    draw: (X, Y) => pts.map((p) => dot(X(p.x) + p.dx, Y(p.y), c, 3.5, 0.4)).join("") + path(st.map((s) => [s.g, s.m]), X, Y, c) +
+      st.map((s) => `<line x1="${X(s.g)}" x2="${X(s.g)}" y1="${Y(s.m - s.s)}" y2="${Y(s.m + s.s)}" stroke="${c}" stroke-width="2"/>` + dot(X(s.g), Y(s.m), c)).join("") });
+  const extra = exp === "E1" && q[0] === "r" ? "The short question has only 50 tokens, so fixed overhead weighs more here than in experiment 2." : "";
+  $("x-note").textContent = [note, extra].filter(Boolean).join(" ");
+  table($("t-explore"), ["Clock (GHz)", `Mean (${unit})`, "Standard deviation", "Lowest", "Highest", "Runs", "Change from 1.5 GHz"],
+    st.map((s) => [s.g.toFixed(1), s.m.toFixed(d), s.s.toFixed(d + 1), Math.min(...s.v).toFixed(d), Math.max(...s.v).toFixed(d), s.v.length, s.g === 1.5 ? "" : signed(s.m / st[0].m - 1)]));
+}
+["x-exp", "x-q", "x-zero"].forEach((i) => $(i).addEventListener("change", explore)); explore();
+
+/* ---------- memory model ---------- */
+function model() {
+  const exp = $("m-exp").value, y = SPEEDS.map((g) => mean(get(exp, g, "tw"))), inv = SPEEDS.map((g) => 1 / g);
+  const load = SPEEDS.map((g) => 1000 / mean(memAt("read_gbs", g)));       // ms per GB
+  const A = fit2(inv, load, y), C = fit2(inv, inv.map(() => 1), y), c = V("--dot"), ink = V("--ink");
+  chart("c-model", { h: 340, x: [1.45, 2.45], y: span([...y, ...A.pred, ...C.pred]), xt: SPEEDS, xl: "Clock speed (GHz)", yl: "Writing time (ms per token)",
+    pts: SPEEDS.map((g, i) => ({ x: g, y: y[i], html: `${g.toFixed(1)} GHz<br>Measured ${y[i].toFixed(1)} ms<br>Measured memory speed ${A.pred[i].toFixed(1)} ms (${signed(A.pred[i] / y[i] - 1)})<br>Constant memory time ${C.pred[i].toFixed(1)} ms (${signed(C.pred[i] / y[i] - 1)})` })),
+    draw: (X, Y) => path(SPEEDS.map((g, i) => [g, C.pred[i]]), X, Y, "#8d8698", 'stroke-dasharray="6 5"') + path(SPEEDS.map((g, i) => [g, A.pred[i]]), X, Y, ink) + y.map((v, i) => dot(X(SPEEDS[i]), Y(v), c, 5)).join("") });
+  table($("t-model"), ["Model", "Calculation, N (million cycles)", "Second parameter", "R²", "Largest error"], [
+    ["Measured memory speed", A.p.toFixed(1), `D = ${A.q.toFixed(3)} GB`, A.r2.toFixed(4), (A.worst * 100).toFixed(2) + "%"],
+    ["Constant memory time", C.p.toFixed(1), `T = ${C.q.toFixed(1)} ms`, C.r2.toFixed(4), (C.worst * 100).toFixed(2) + "%"]]);
+  $("m-text").textContent = `The fitted D is close to the 0.771 GB model file, a size the fit was not given. In this model, loading memory takes ${(A.q * load.at(-1) / A.pred.at(-1) * 100).toFixed(0)}% of the writing time at 2.4 GHz.`;
+}
+$("m-exp").addEventListener("change", model); model();
+table($("t-mem"), ["Clock (GHz)", "Arithmetic, as clock (GHz)", "Memory reading (GB/s)", "Main memory delay (ns)", "Shared cache delay (ns)"],
+  SPEEDS.map((g) => [g.toFixed(1), ...[["calc_ghz", 3], ["read_gbs", 2], ["ram_ns", 1], ["l3_ns", 1]].map(([k, d]) => { const v = memAt(k, g); return `${mean(v).toFixed(d)} ± ${sd(v).toFixed(d)}`; })]));
+
+/* ---------- calibration ---------- */
+(function () {
+  const P = D.calib_points, U = P.filter((p) => p.used), f = line(U.map((p) => p.pi_w), U.map((p) => p.meter_w)), c = V("--dot"), hi = 8.5;
+  $("cal-eq").innerHTML = `P<sub>whole Pi</sub> = (${f.a.toFixed(3)} <span>±</span> ${f.sa.toFixed(3)}) × P<sub>rails</sub> + (${f.b.toFixed(3)} <span>±</span> ${f.sb.toFixed(3)}) <span>W</span>`;
+  chart("c-cal", { h: 340, x: [1.5, 6.5], y: [2, hi], xl: "Pi's own reading (W)", yl: "USB meter (W)",
+    pts: P.map((p) => ({ x: p.pi_w, y: p.meter_w, html: `${esc(p.load)}, ${p.ghz.toFixed(1)} GHz<br>Pi ${p.pi_w.toFixed(2)} W, meter ${p.meter_w.toFixed(2)} W${p.used ? "" : "<br>Left out: under-voltage"}` })),
+    draw: (X, Y) => path([[1.6, f.a * 1.6 + f.b], [6.4, f.a * 6.4 + f.b]], X, Y, V("--ink")) +
+      P.map((p) => p.used ? dot(X(p.pi_w), Y(p.meter_w), c, 5) : `<circle cx="${X(p.pi_w)}" cy="${Y(p.meter_w)}" r="5" fill="#fff" stroke="${c}" stroke-width="2"/>`).join("") });
+  table($("t-cal"), ["Load", "GHz", "Pi (W)", "Meter (W)", "Error (W)"], P.map((p) => [esc(p.load[0].toUpperCase() + p.load.slice(1)), p.ghz.toFixed(1), p.pi_w.toFixed(2), p.meter_w.toFixed(2), p.used ? minus(f.a * p.pi_w + f.b - p.meter_w, 2) : "left out"]));
+  const e = U.map((p) => f.a * p.pi_w + f.b - p.meter_w);
+  $("cal-text").textContent = `R² = ${f.r2.toFixed(3)} from ${U.length} points. The typical error is ${Math.sqrt(mean(e.map((x) => x * x))).toFixed(2)} W and the largest is ${Math.max(...e.map(Math.abs)).toFixed(2)} W. The ± values are standard errors of the fit. The hollow point was left out because the extra meter cable caused an under-voltage warning.`;
+})();
+
+/* ---------- quality ---------- */
+(function () {
+  const R = D.runs, rng = (f, d, u) => `${(Math.min(...R.map(f)) + 1e-9).toFixed(d)} to ${(Math.max(...R.map(f)) + 1e-9).toFixed(d)} ${u}`;
+  const tok = (e) => [...new Set(R.filter((r) => r.exp === e).map((r) => `${r.n_read} read, ${r.n_write} written`))].join("; ");
+  table($("t-quality"), ["Check", "Result over both experiments"], [
+    ["Runs that passed every check", `${R.filter((r) => r.ok).length} of ${R.length}`],
+    ["Runs with throttling or under-voltage", R.filter((r) => r.throttled).length],
+    ["Sensor readings per second", rng((r) => r.hz, 1, "")], ["Longest gap between readings in a run", rng((r) => r.gap_ms, 1, "ms")],
+    ["Starting chip temperature", rng((r) => r.start_c, 1, "°C")],
+    ["Largest clock error", ((e) => e < 1e-4 ? "Below 0.01%" : (e * 100).toFixed(2) + "%")(Math.max(...R.map((r) => Math.abs(r.arm_mhz / r.ghz / 1000 - 1))))],
+    ["Tokens in every run, experiment 1", tok("E1")], ["Tokens in every run, experiment 2", tok("E2")]]);
+  ["E1", "E2"].forEach((exp, k) => {
+    const rs = R.filter((r) => r.exp === exp), res = rs.map((r) => (Q.jw[3](r) / mean(get(exp, r.ghz, "jw")) - 1) * 100), f = line(rs.map((_, i) => i + 1), res), c = V("--dot"), t = tcrit(rs.length - 2) * f.sa * 49;
+    chart("c-drift" + (k + 1), { h: 230, x: [0, 51], y: [-6, 6], xl: `Run order, experiment ${k + 1}`, yl: "Difference from mean (%)",
+      pts: rs.map((r, i) => ({ x: i + 1, y: res[i], html: `Run ${i + 1}, ${r.ghz.toFixed(1)} GHz<br>${minus(res[i], 2)}%` })),
+      draw: (X, Y) => `<line x1="${X(0)}" x2="${X(51)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8d8698"/>` + path([[1, f.a + f.b], [50, 50 * f.a + f.b]], X, Y, V("--ink")) + res.map((v, i) => dot(X(i + 1), Y(v), c, 4, 0.75)).join("") });
+    $("d" + (k + 1)).textContent = `Fitted trend from first run to last: ${minus(f.a * 49, 1)}% (95% interval ${minus(f.a * 49 - t, 1)}% to ${minus(f.a * 49 + t, 1)}%).`;
+  });
+  table($("t-all"), ["Run", "Exp.", "GHz", "Start °C", "Peak °C", "Read ms", "Write ms", "Read J", "Write J", "Core write J", "Core V", "Readings/s", "Max gap ms"],
+    R.map((r) => [r.id, r.exp, r.ghz.toFixed(1), r.start_c.toFixed(1), r.peak_c.toFixed(1), r.read_ms.toFixed(0), r.write_ms.toFixed(0), r.read_wall_j.toFixed(2), r.write_wall_j.toFixed(2), r.write_core_j.toFixed(2), r.write_v.toFixed(3), r.hz.toFixed(1), r.gap_ms.toFixed(1)]));
+  $("all-csv").onclick = () => { const k = Object.keys(R[0]); download("eoh_all_runs.csv", [k, ...R.map((r) => k.map((x) => r[x]))]); };
+})();
+
+/* ---------- single runs ---------- */
+let piRuns = [], shown = null;
+function fillPicker(keep) {
+  const time = (id) => `${id.slice(9, 11)}:${id.slice(11, 13)}:${id.slice(13, 15)}`;
+  const grp = (l, rs, f) => rs.length ? `<optgroup label="${l}">${rs.map(f).join("")}</optgroup>` : "";
+  let h = grp("Answers saved on this Pi, newest first", piRuns, (r) => `<option value="${esc(r.run_id)}">${(r.freq_khz / 1e6).toFixed(1)} GHz, ${esc(r.run_id)}</option>`);
+  for (const e in EXP) h += grp(EXP[e], D.runs.filter((r) => r.exp === e).sort((a, b) => a.ghz - b.ghz || (a.id < b.id ? -1 : 1)), (r) => `<option value="${r.id}">${e}, ${r.ghz.toFixed(1)} GHz, ${time(r.id)}</option>`);
+  $("r-pick").innerHTML = h; if (keep) $("r-pick").value = keep;
+}
+async function getJSON(p) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+  try { const r = await fetch(p, { cache: "no-store", signal: ac.signal }); if (!r.ok) throw new Error(p + ": " + r.status); return await r.json(); } finally { clearTimeout(t); }
+}
+async function showRun(id) {
+  $("r-pick").value = id;
+  let t = D.traces[id];
+  if (!t) { try { t = await getJSON("/trace/" + encodeURIComponent(id)); } catch (e) { if ($("r-pick").value === id) { $("r-text").textContent = "The recording of this answer could not be loaded from the Pi."; } return; } }
+  if ($("r-pick").value !== id) return;                       // another run was picked meanwhile
+  const meta = D.runs.find((r) => r.id === id), pi = piRuns.find((r) => r.run_id === id), ghz = meta ? meta.ghz : pi ? pi.freq_khz / 1e6 : null;
+  const s = t.t.map((x) => x / 1000), W = t.total_cw.map((x) => wall(x / 100)), C = t.core_cw.map((x) => x / 100), H = t.temp_dc.map((x) => x / 10);
+  const t1 = t.tokens[0] / 1000, t2 = t.tokens.at(-1) / 1000, x = [s[0], s.at(-1)], cw = V("--whole"), cc = V("--core");
+  const energy = (p, a, b) => { let e = 0; for (let i = 1; i < s.length; i++) if (s[i - 1] >= a && s[i] <= b) e += (s[i] - s[i - 1]) * (p[i] + p[i - 1]) / 2; return e; };
+  const band = (X, a, b, T, B, c, l) => `<rect x="${X(a)}" y="${T}" width="${X(b) - X(a)}" height="${B - T}" fill="${c}"/>` + (l && X(b) - X(a) > 44 ? `<text x="${(X(a) + X(b)) / 2}" y="${T - 6}" text-anchor="middle">${l}</text>` : "");
+  const bands = (lab) => (X, Y, T, B) => band(X, 0, t1, T, B, V("--read-band"), lab && "Read") + band(X, t1, t2, T, B, V("--write-band"), lab && "Write");
+  const top = Math.max(11, Math.ceil(Math.max(...W) + 1.5));
+  const tip = (i) => `${s[i].toFixed(2)} s<br>Whole Pi ${W[i].toFixed(2)} W<br>Processor ${C[i].toFixed(2)} W<br>${H[i].toFixed(1)} °C`;
+  chart("c-run", { h: 340, x, y: [0, top], xl: "Seconds from sending the question", yl: "Power (W)", byX: true, under: bands(true), pts: s.map((v, i) => ({ x: v, y: W[i], html: () => tip(i) })),
+    draw: (X, Y, w, B) => path(s.map((v, i) => [v, W[i]]), X, Y, cw, 'style="stroke-width:1.6"') + path(s.map((v, i) => [v, C[i]]), X, Y, cc, 'style="stroke-width:1.6"') +
+      t.tokens.map((k) => `<line x1="${X(k / 1000)}" x2="${X(k / 1000)}" y1="${B - 7}" y2="${B}" stroke="${V("--ink")}"/>`).join("") });
+  chart("c-temp", { h: 170, x, y: [Math.floor(Math.min(...H) - 1), Math.ceil(Math.max(...H) + 1)], xl: "Seconds from sending the question", yl: "Chip temperature (°C)", byX: true, under: bands(false), pts: s.map((v, i) => ({ x: v, y: H[i], html: () => tip(i) })),
+    draw: (X, Y) => path(s.map((v, i) => [v, H[i]]), X, Y, V("--dot")) });
+  const gaps = s.slice(1).map((v, i) => (v - s[i]) * 1000), eR = energy(W, 0, t1), eW = energy(W, t1, t2), rest = W.filter((_, i) => s[i] < 0);
+  const F = [["Clock", ghz ? ghz.toFixed(1) + " GHz" : "–"], ["Resting power", mean(rest).toFixed(2) + " W"], ["Reading", `${t1.toFixed(2)} s, ${eR.toFixed(1)} J`], ["Writing", `${(t2 - t1).toFixed(2)} s, ${eW.toFixed(1)} J`],
+    ["Whole answer", (eR + eW).toFixed(1) + " J"], ["Average writing power", (eW / (t2 - t1)).toFixed(2) + " W"], ["Peak temperature", Math.max(...H).toFixed(1) + " °C"], ["Sensor readings", `${s.length}, longest gap ${Math.max(...gaps).toFixed(0)} ms`]];
+  $("r-facts").innerHTML = F.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  $("r-text").textContent = "Answer: " + t.text;
+  shown = { id, rows: [["seconds", "whole_pi_w_calibrated", "pi_rails_w", "processor_w", "temp_c"], ...s.map((v, i) => [v, W[i].toFixed(3), t.total_cw[i] / 100, C[i], H[i]])] };
+}
+fillPicker();
+// Picking a run by hand stops new answers from replacing it.
+const pick = (id) => { $("r-follow").checked = false; showRun(id); };
+$("r-pick").addEventListener("change", (e) => pick(e.target.value));
+const step = (d) => { const o = $("r-pick").options, i = $("r-pick").selectedIndex + d; if (o[i]) pick(o[i].value); };
+$("r-prev").onclick = () => step(-1); $("r-next").onclick = () => step(1);
+$("r-csv").onclick = () => shown && download(`recording_${shown.id}.csv`, shown.rows);
+showRun(D.runs.filter((r) => r.exp === "E1" && r.ghz === 2.4)[0].id);
+
+/* ---------- live ---------- */
+const PHASE = { idle: "Waiting", setting_speed: "Setting the clock", cooling: "Cooling down", resting: "Recording rest", reading: "Reading", writing: "Writing", finishing: "Recording after", done: "Waiting", error: "Stopped by an error" };
+const live = []; let seq = null, fails = 0;
+async function refreshPiRuns() {
+  const known = new Set(D.runs.map((r) => r.id));
+  piRuns = (await getJSON("/runs")).filter((r) => !known.has(r.run_id)).reverse().slice(0, 40);
+  fillPicker($("r-pick").value);
+}
+async function poll() {
+  if (document.hidden) return;
+  let L; try { L = await getJSON("/live"); } catch (e) { if (++fails > 3) offline("Lost the Pi"); return; }
+  if (fails > 3 || $("live-on").hidden) { $("live-on").hidden = false; $("live-off").hidden = true; $("conn").className = "conn ok"; $("conn-text").textContent = "Connected to the Pi"; }
+  fails = 0;
+  const S = L.sensors || {}, now = performance.now() / 1000;
+  if (S.total_w != null) {
+    live.push({ t: now, w: wall(S.total_w), c: S.core_w, h: S.temp_c }); while (live.length && now - live[0].t > 62) live.shift();
+    $("live-facts").innerHTML = [["State", PHASE[L.phase] || L.phase], ["Whole Pi", wall(S.total_w).toFixed(2) + " W"], ["Processor", S.core_w == null ? "–" : S.core_w.toFixed(2) + " W"], ["Pi's own total, uncorrected", S.total_w.toFixed(2) + " W"], ["Chip temperature", S.temp_c.toFixed(1) + " °C"], ["Clock", (S.freq_khz / 1e6).toFixed(1) + " GHz"]].map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
+    const p = live.map((q) => ({ x: q.t - now, y: q.w, html: `${minus(q.t - now, 0)} s<br>Whole Pi ${q.w.toFixed(2)} W<br>Processor ${(q.c ?? 0).toFixed(2)} W<br>${q.h.toFixed(1)} °C` }));
+    if (!$("c-live").matches(":hover")) chart("c-live", { h: 240, x: [-60, 0], y: [0, 11], xl: "Seconds from now", yl: "Power (W)", byX: true, pts: p,
+      draw: (X, Y) => { const inside = live.filter((q) => now - q.t <= 60); return path(inside.map((q) => [q.t - now, q.w]), X, Y, V("--whole")) + path(inside.map((q) => [q.t - now, q.c ?? 0]), X, Y, V("--core")); } });
+  }
+  if (L.phase === "done" && L.result && seq !== null && L.seq !== seq) {
+    seq = L.seq; try { await refreshPiRuns(); if ($("r-follow").checked && piRuns.some((r) => r.run_id === L.result.run_id)) showRun(L.result.run_id); } catch (e) { /* next answer will refresh it */ }
+  }
+  if (seq === null) seq = L.phase === "done" ? L.seq : L.seq - (PHASE[L.phase] === "Waiting" ? 0 : 1);
+}
+function offline(msg) { $("conn").className = "conn"; $("conn-text").textContent = msg; $("live-on").hidden = true; $("live-off").hidden = false; }
+(async function () {
+  if (LOCAL) return offline("Saved data only");
+  try { const c = await getJSON("/calib"); if (c) CAL = c; await refreshPiRuns(); $("r-follow-l").hidden = false; if ($("r-pick").value in D.traces) showRun($("r-pick").value); }
+  catch (e) { offline("Saved data only"); }
+  poll(); setInterval(poll, 500);
+})();
+</script>
+</body>
+</html>
